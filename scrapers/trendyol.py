@@ -5,7 +5,7 @@ from urllib.parse import quote_plus
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeoutError
 
-from config import PAGE_LOAD_TIMEOUT, MIN_DELAY, MAX_DELAY, MAX_RESULTS_PER_SITE
+from config import PAGE_LOAD_TIMEOUT, MIN_DELAY, MAX_DELAY, MAX_RESULTS_PER_SITE, PRICE_CEILING
 from models.price_result import PriceResult
 from scrapers.base import PriceScraper, _random_ua
 
@@ -79,7 +79,7 @@ class TrendyolScraper(PriceScraper):
                     if href and not href.startswith("http"):
                         href = BASE_URL + href
 
-                    if name and price:
+                    if name and price and price <= PRICE_CEILING:
                         results.append(PriceResult(
                             site=self.site_name,
                             product_name=name,
