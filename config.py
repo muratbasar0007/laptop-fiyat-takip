@@ -24,7 +24,8 @@ REQUEST_TIMEOUT     = 20    # seconds for requests library
 PAGE_LOAD_TIMEOUT   = 30    # seconds for Playwright
 MIN_DELAY           = 2.0   # polite delay between requests (seconds)
 MAX_DELAY           = 5.0
-MAX_RESULTS_PER_SITE = 5
+MAX_RESULTS_PER_SITE = 50   # per site limit (generous — real filter is price ceiling)
+PRICE_CEILING       = 45_000  # TL — only include results under this price
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 LOG_FILE         = "logs/monitor.log"
