@@ -2,13 +2,20 @@ name: Laptop Price Monitor
 
 on:
   schedule:
+    # Normal schedule — 10:00, 13:00, 16:00, 19:00, 22:00 Turkey time (UTC+3)
     - cron: '0 7,10,13,16,19 * * *'
-    - cron: '0 23 21 3 *'
-    - cron: '0 0 22 3 *'
-  workflow_dispatch:
+
+    # Test triggers — 22 Mart 2026 only
+    - cron: '0 23 21 3 *'   # 22 Mart 02:00 TR  (21 Mart 23:00 UTC)
+    - cron: '0 0 22 3 *'    # 22 Mart 03:00 TR  (22 Mart 00:00 UTC)
+
+  workflow_dispatch:          # Manual "Run workflow" button in GitHub UI
 
 permissions:
-  contents: write
+  contents: write             # Required to commit price_history.json
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   monitor:
@@ -48,5 +55,6 @@ jobs:
           git config user.name  "Price Monitor Bot"
           git config user.email "actions@github.com"
           git add price_history.json
+          # Only commit if the file actually changed
           git diff --staged --quiet || git commit -m "chore: update price history [skip ci]"
           git push
