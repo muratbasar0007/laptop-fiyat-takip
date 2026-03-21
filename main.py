@@ -26,7 +26,6 @@ from config import (
     SEARCH_QUERY,
 )
 from core import price_tracker, reporter
-from scrapers.akakce import AkakceScraper
 from scrapers.amazon_tr import AmazonTRScraper
 from scrapers.epey import EpeyScraper
 from scrapers.hepsiburada import HepsiburadaScraper
@@ -87,11 +86,11 @@ def main():
 
     # ── Run all scrapers ───────────────────────────────────────────────────────
     scrapers = [
-        AkakceScraper(),
         EpeyScraper(),
         HepsiburadaScraper(),
         TrendyolScraper(),
         AmazonTRScraper(),
+        # AkakceScraper — devre dışı: arama sayfası 403 döndürüyor
     ]
 
     all_results = []

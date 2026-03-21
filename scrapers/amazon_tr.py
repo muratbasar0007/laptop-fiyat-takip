@@ -17,7 +17,13 @@ SEARCH_URL = "https://www.amazon.com.tr/s?k={query}"
 class AmazonTRScraper(PriceScraper):
     """
     Amazon Turkey search results. Amazon splits prices into whole + fraction spans.
-    Uses Playwright to handle dynamic content and avoid basic bot detection.
+
+    Confirmed selectors (2026-03):
+      Card:     div[data-component-type="s-search-result"]
+      Title:    h2  (text content = product name)
+      Link:     h2 ancestor <a>, or first meaningful <a> in card
+      Price:    span.a-price-whole  (e.g. "45.043")
+                span.a-price-fraction  (e.g. "99")
     """
 
     site_name = "Amazon TR"
@@ -40,7 +46,7 @@ class AmazonTRScraper(PriceScraper):
             try:
                 page.goto(url, timeout=PAGE_LOAD_TIMEOUT * 1000, wait_until="domcontentloaded")
                 page.wait_for_selector(
-                    "div[data-component-type='s-search-result']",
+                    'div[data-component-type="s-search-result"]',
                     timeout=20_000,
                 )
             except PWTimeoutError:
@@ -49,26 +55,30 @@ class AmazonTRScraper(PriceScraper):
             time.sleep(random.uniform(MIN_DELAY, MAX_DELAY))
 
             results = []
-            cards = page.query_selector_all("div[data-component-type='s-search-result']")
+            cards = page.query_selector_all('div[data-component-type="s-search-result"]')
 
             for card in cards[:MAX_RESULTS_PER_SITE * 2]:
                 try:
-                    name_el     = card.query_selector("h2 a span")
-                    whole_el    = card.query_selector("span.a-price-whole")
-                    fraction_el = card.query_selector("span.a-price-fraction")
-                    link_el     = card.query_selector("h2 a")
+                    # Title is inside <h2> — may be wrapped in <a><span> or directly
+                    name_el  = card.query_selector("h2")
+                    whole_el = card.query_selector("span.a-price-whole")
 
                     if not (name_el and whole_el):
                         continue
 
-                    name  = name_el.inner_text().strip()
-                    whole = whole_el.inner_text().strip().replace(".", "").replace(",", "")
-                    frac  = fraction_el.inner_text().strip() if fraction_el else "00"
+                    name = name_el.inner_text().strip()
 
-                    # Reconstruct as Turkish decimal: "45999,00 TL"
+                    # Price: whole part may contain dots and trailing comma/newline
+                    whole = whole_el.inner_text().strip().replace("\n", "").replace(",", "")
+                    frac_el = card.query_selector("span.a-price-fraction")
+                    frac = frac_el.inner_text().strip() if frac_el else "00"
+
                     price_raw = f"{whole},{frac} TL"
                     price     = self._parse_price(price_raw)
-                    href      = link_el.get_attribute("href") if link_el else ""
+
+                    # Link: find <a> tags, pick one with meaningful href
+                    link_el = card.query_selector("a.a-link-normal")
+                    href = link_el.get_attribute("href") if link_el else ""
                     if href and not href.startswith("http"):
                         href = "https://www.amazon.com.tr" + href
 

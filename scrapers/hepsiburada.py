@@ -16,9 +16,14 @@ SEARCH_URL = "https://www.hepsiburada.com/ara?q={query}"
 
 class HepsiburadaScraper(PriceScraper):
     """
-    Hepsiburada uses Cloudflare. Playwright with headless Chromium provides
-    the most realistic browser fingerprint available without proxies.
-    GitHub Actions data-center IPs may occasionally be blocked — graceful fallback to [].
+    Hepsiburada uses Cloudflare + CSS-module class names (auto-generated hashes).
+    Selectors use substring match [class*="..."] to survive hash changes.
+
+    Confirmed selectors (2026-03):
+      Card:  li[class*="productListContent"]
+      Title: h2[class*="title-module_titleRoot"]  (text = product name)
+      Link:  a[class*="productCardLink"]
+      Price: div[class*="price-module_finalPrice"]  = "47.999 TL"
     """
 
     site_name = "Hepsiburada"
@@ -40,9 +45,8 @@ class HepsiburadaScraper(PriceScraper):
 
             try:
                 page.goto(url, timeout=PAGE_LOAD_TIMEOUT * 1000, wait_until="domcontentloaded")
-                # Wait for product cards
                 page.wait_for_selector(
-                    "li[class*='productListContent'], [data-test-id='product-card']",
+                    'li[class*="productListContent"]',
                     timeout=20_000,
                 )
             except PWTimeoutError:
@@ -51,21 +55,13 @@ class HepsiburadaScraper(PriceScraper):
             time.sleep(random.uniform(MIN_DELAY, MAX_DELAY))
 
             results = []
-            cards = page.query_selector_all(
-                "li[class*='productListContent'], [data-test-id='product-card']"
-            )
+            cards = page.query_selector_all('li[class*="productListContent"]')
 
             for card in cards[:MAX_RESULTS_PER_SITE * 2]:
                 try:
-                    name_el = (
-                        card.query_selector("h3[class*='product-title']")
-                        or card.query_selector("[class*='title']")
-                    )
-                    price_el = (
-                        card.query_selector("[data-bind*='priceValue']")
-                        or card.query_selector("[class*='price']")
-                    )
-                    link_el = card.query_selector("a")
+                    name_el  = card.query_selector('h2[class*="title-module"]')
+                    price_el = card.query_selector('div[class*="price-module_finalPrice"]')
+                    link_el  = card.query_selector('a[class*="productCardLink"]')
 
                     if not (name_el and price_el):
                         continue

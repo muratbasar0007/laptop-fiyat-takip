@@ -18,7 +18,13 @@ SEARCH_URL = BASE_URL + "/sr?q={query}"
 class TrendyolScraper(PriceScraper):
     """
     Trendyol uses Cloudflare WAF. Playwright with real Chromium binary
-    is used to render the page naturally. Lazy-loaded cards require a scroll.
+    is used to render the page naturally.
+
+    Confirmed selectors (2026-03):
+      Card:  .product-card  (wrapped inside an <a> tag)
+      Title: h2.title
+      Price: div.sale-price  (discounted/current)
+      Link:  <a> parent of .product-card
     """
 
     site_name = "Trendyol"
@@ -40,7 +46,7 @@ class TrendyolScraper(PriceScraper):
 
             try:
                 page.goto(url, timeout=PAGE_LOAD_TIMEOUT * 1000, wait_until="domcontentloaded")
-                page.wait_for_selector("div.p-card-wrppr", timeout=20_000)
+                page.wait_for_selector(".product-card", timeout=20_000)
             except PWTimeoutError:
                 raise RuntimeError("Trendyol timed out — possible Cloudflare block")
 
@@ -49,17 +55,14 @@ class TrendyolScraper(PriceScraper):
             time.sleep(random.uniform(MIN_DELAY, MAX_DELAY))
 
             results = []
-            cards = page.query_selector_all("div.p-card-wrppr")
+            cards = page.query_selector_all(".product-card")
 
             for card in cards[:MAX_RESULTS_PER_SITE * 2]:
                 try:
-                    name_el  = card.query_selector("span.prdct-desc-cntnr-name")
-                    # Prefer discounted price; fall back to selling price
-                    price_el = (
-                        card.query_selector("div.prc-box-dscntd")
-                        or card.query_selector("div.prc-box-sllng")
-                    )
-                    link_el  = card.query_selector("a")
+                    name_el  = card.query_selector("h2.title")
+                    price_el = card.query_selector("div.sale-price")
+                    # Card is wrapped in an <a> tag
+                    link_el  = card.evaluate_handle("el => el.closest('a')")
 
                     if not (name_el and price_el):
                         continue
@@ -67,7 +70,12 @@ class TrendyolScraper(PriceScraper):
                     name      = name_el.inner_text().strip()
                     price_raw = price_el.inner_text().strip()
                     price     = self._parse_price(price_raw)
-                    href      = link_el.get_attribute("href") if link_el else ""
+
+                    href = ""
+                    try:
+                        href = link_el.get_attribute("href") or ""
+                    except Exception:
+                        pass
                     if href and not href.startswith("http"):
                         href = BASE_URL + href
 
