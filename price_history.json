@@ -1,3 +1,28 @@
 {
-  "Ryzen 8845HS 16 GB": {}
+  "Ryzen 8845HS 16 GB": {
+    "Trendyol|hp victus amd ryzen 7-8845hs 16gb 1tb ssd rtx4060 8gb 15.6\" freedos fhd 144hz gaming laptop b82n5ea": {
+      "price": 44.999,
+      "price_str": "44.999 TL",
+      "url": "https://www.trendyol.com/hp/victus-amd-ryzen-7-8845hs-16gb-1tb-ssd-rtx4060-8gb-15-6-freedos-fhd-144hz-gaming-laptop-b82n5ea-p-959953848?boutiqueId=689770&merchantId=968",
+      "product_name": "HP Victus AMD Ryzen 7-8845HS 16GB 1TB SSD RTX4060 8GB 15.6\" Freedos FHD 144Hz Gaming Laptop B82N5EA",
+      "site": "Trendyol",
+      "last_seen": "2026-03-21T23:43:05"
+    },
+    "Trendyol|acer nitro v16 nh.qruey.005 amd r7 8845hs 16gb 1tb ssd rtx4060-8gb dos 16\" wuxga 165hz notebook": {
+      "price": 47.599,
+      "price_str": "47.599 TL",
+      "url": "https://www.trendyol.com/acer/nitro-v16-nh-qruey-005-amd-r7-8845hs-16gb-1tb-ssd-rtx4060-8gb-dos-16-wuxga-165hz-notebook-p-938139913?boutiqueId=61&merchantId=106740",
+      "product_name": "ACER Nitro V16 NH.QRUEY.005 Amd R7 8845hs 16gb 1tb Ssd Rtx4060-8gb Dos 16\" Wuxga 165hz Notebook",
+      "site": "Trendyol",
+      "last_seen": "2026-03-21T23:43:05"
+    },
+    "Trendyol|hp omen a44qsea r7 8845hs 16gb 1tb ssd rtx4070-8gb dos 17.3\" fhd 144hz notebook": {
+      "price": 63.999,
+      "price_str": "63.999 TL",
+      "url": "https://www.trendyol.com/hp/omen-a44qsea-r7-8845hs-16gb-1tb-ssd-rtx4070-8gb-dos-17-3-fhd-144hz-notebook-p-856339406?boutiqueId=61&merchantId=106740",
+      "product_name": "HP Omen A44QSEA R7 8845HS 16GB 1TB SSD RTX4070-8GB Dos 17.3\" FHD 144Hz Notebook",
+      "site": "Trendyol",
+      "last_seen": "2026-03-21T23:43:05"
+    }
+  }
 }
