@@ -30,6 +30,7 @@ from config import (
 )
 from core import price_tracker, reporter
 from scrapers.amazon_tr import AmazonTRScraper
+from scrapers.cimri import CimriScraper
 from scrapers.hepsiburada import HepsiburadaScraper
 from scrapers.trendyol import TrendyolScraper
 
@@ -74,6 +75,21 @@ def _decide_send_mode(now_tr: datetime) -> str | None:
     return "drop_only"
 
 
+def _deduplicate(results: list) -> list:
+    """
+    Same product from multiple sources (e.g. Trendyol direct + Trendyol via Cimri)
+    → keep only the lowest price for each (product_name, base_store) pair.
+    """
+    seen: dict[str, object] = {}
+    for r in results:
+        # "Trendyol (Cimri)" → "trendyol", "Trendyol" → "trendyol"
+        base_store = r.site.split(" (")[0].lower()
+        key = (r.product_name.lower()[:50], base_store)
+        if key not in seen or r.price < seen[key].price:
+            seen[key] = r
+    return list(seen.values())
+
+
 def main():
     _setup_logging()
     logger = logging.getLogger("main")
@@ -89,10 +105,10 @@ def main():
 
     # ── Run all scrapers ───────────────────────────────────────────────────────
     scrapers = [
-        TrendyolScraper(),
-        HepsiburadaScraper(),
-        AmazonTRScraper(),
-        # Akakçe ve Epey devre dışı: 403 / arama laptop döndürmüyor
+        CimriScraper(),        # Ana kaynak: tüm mağazaları tek sayfada toplar
+        TrendyolScraper(),     # Yedek: doğrudan Trendyol taraması
+        HepsiburadaScraper(),  # Genelde engellenir ama denenir
+        AmazonTRScraper(),     # Genelde engellenir ama denenir
     ]
 
     raw_results = []
@@ -106,9 +122,14 @@ def main():
     for site, count in site_status.items():
         logger.info("  %s: %d raw results", site, count)
 
+    # ── Deduplicate across sources ────────────────────────────────────────────
+    raw_results = _deduplicate(raw_results)
+    logger.info("After deduplication: %d unique results", len(raw_results))
+
     # ── Central filtering: title keyword + price range ──────────────────────────
     keyword_lower = TITLE_KEYWORD.lower()
     all_results = []
+    filtered_out = []  # products that matched keyword but failed price filter
     for r in raw_results:
         name_lower = r.product_name.lower()
         if keyword_lower not in name_lower:
@@ -118,12 +139,14 @@ def main():
         if r.price < PRICE_FLOOR or r.price > PRICE_CEILING:
             logger.info("  SKIP (price %.0f outside %d-%d): [%s] %s",
                         r.price, PRICE_FLOOR, PRICE_CEILING, r.site, r.product_name[:80])
+            filtered_out.append(r)
             continue
         all_results.append(r)
 
     all_results.sort(key=lambda r: r.price)
-    logger.info("After filtering ('%s' in title, %d-%d TL): %d results",
-                TITLE_KEYWORD, PRICE_FLOOR, PRICE_CEILING, len(all_results))
+    filtered_out.sort(key=lambda r: r.price)
+    logger.info("After filtering ('%s' in title, %d-%d TL): %d results, %d filtered out",
+                TITLE_KEYWORD, PRICE_FLOOR, PRICE_CEILING, len(all_results), len(filtered_out))
 
     # ── Compare with history ───────────────────────────────────────────────────
     drops = price_tracker.find_price_drops(all_results, SEARCH_QUERY, PRICE_HISTORY_FILE)
@@ -143,7 +166,10 @@ def main():
     if not email_sent and mode in ("daily_13", "test_period"):
         # Send a full report even without drops
         try:
-            reporter.send_full_report(all_results, SEARCH_QUERY, reason=mode, site_status=site_status)
+            reporter.send_full_report(
+                all_results, SEARCH_QUERY, reason=mode,
+                site_status=site_status, filtered_out=filtered_out,
+            )
             email_sent = True
         except Exception as exc:
             logger.error("Failed to send full report: %s", exc)

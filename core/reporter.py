@@ -118,6 +118,25 @@ _SITE_ROW_TPL = """\
       </div>
 """
 
+_FILTERED_ROW_TPL = """\
+  <tr style="border-bottom:1px solid #eee;opacity:0.7;">
+    <td style="padding:7px 12px;color:#888;font-size:12px;">{site}</td>
+    <td style="padding:7px 12px;font-size:12px;max-width:320px;">{name}</td>
+    <td style="padding:7px 12px;color:#888;white-space:nowrap;font-size:12px;">{price}</td>
+    <td style="padding:7px 12px;font-size:11px;color:#e67e22;">{reason}</td>
+  </tr>
+"""
+
+_TABLE_HEADER_FILTERED = """\
+  <table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <thead><tr style="background:#fdf2e9;">
+      <th style="padding:8px 12px;text-align:left;font-size:12px;">Site</th>
+      <th style="padding:8px 12px;text-align:left;font-size:12px;">Ürün</th>
+      <th style="padding:8px 12px;text-align:left;font-size:12px;">Fiyat</th>
+      <th style="padding:8px 12px;text-align:left;font-size:12px;">Filtre</th>
+    </tr></thead><tbody>
+"""
+
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -186,11 +205,40 @@ def _build_site_status_html(site_status: Optional[dict] = None) -> str:
     return _SITE_STATUS_TPL.format(rows=rows)
 
 
+def _build_filtered_out_html(
+    filtered_out: list[PriceResult],
+    price_floor: int,
+    price_ceiling: int,
+) -> str:
+    """Build an HTML section showing products that matched keyword but not price range."""
+    if not filtered_out:
+        return ""
+    rows = ""
+    for r in sorted(filtered_out, key=lambda r: r.price)[:20]:
+        if r.price < price_floor:
+            reason = f"< {price_floor:,} TL".replace(",", ".")
+        else:
+            reason = f"> {price_ceiling:,} TL".replace(",", ".")
+        rows += _FILTERED_ROW_TPL.format(
+            site   = r.site,
+            name   = _trunc(r.product_name, 65),
+            price  = _fmt_price(r.price),
+            reason = reason,
+        )
+    table = _TABLE_HEADER_FILTERED + rows + _TABLE_CLOSE
+    return _SECTION.format(
+        accent  = "#e67e22",
+        heading = f"Filtre Dışı Ürünler (bilgi amaçlı, {len(filtered_out)} ürün)",
+        content = table,
+    )
+
+
 def _build_full_report(
     all_results: list[PriceResult],
     query: str,
     reason: str,  # "daily_13" | "test_period"
     site_status: Optional[dict] = None,
+    filtered_out: Optional[list[PriceResult]] = None,
 ) -> tuple[str, str]:
     """Returns (subject, html_body) for a scheduled full-price report."""
     ts = _ts()
@@ -225,13 +273,17 @@ def _build_full_report(
         table   = _TABLE_HEADER_FULL + rows + _TABLE_CLOSE
         content = _SECTION.format(
             accent  = color,
-            heading = "Tüm Sonuçlar (fiyata göre sıralı)",
+            heading = "Kriterlere Uyan Ürünler (fiyata göre sıralı)",
             content = table,
         )
     else:
         content = _NO_RESULTS
 
-    html = _HEAD + header + status_html + content + _FOOT
+    # Add filtered-out section (products with keyword match but outside price range)
+    from config import PRICE_FLOOR, PRICE_CEILING
+    filtered_html = _build_filtered_out_html(filtered_out or [], PRICE_FLOOR, PRICE_CEILING)
+
+    html = _HEAD + header + status_html + content + filtered_html + _FOOT
     return subject, html
 
 
@@ -243,8 +295,12 @@ def send_price_drop_report(drops: list[tuple[PriceResult, float]], query: str):
 
 
 def send_full_report(all_results: list[PriceResult], query: str, reason: str,
-                     site_status: Optional[dict] = None):
-    subject, html = _build_full_report(all_results, query, reason, site_status=site_status)
+                     site_status: Optional[dict] = None,
+                     filtered_out: Optional[list[PriceResult]] = None):
+    subject, html = _build_full_report(
+        all_results, query, reason,
+        site_status=site_status, filtered_out=filtered_out,
+    )
     _send(subject, html)
 
 

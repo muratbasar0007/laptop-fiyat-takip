@@ -10,7 +10,7 @@ from fake_useragent import UserAgent
 from playwright.sync_api import sync_playwright, BrowserContext, Page
 from playwright_stealth import Stealth
 
-from config import MIN_DELAY, MAX_DELAY, REQUEST_TIMEOUT, PAGE_LOAD_TIMEOUT
+from config import MIN_DELAY, MAX_DELAY, REQUEST_TIMEOUT, PAGE_LOAD_TIMEOUT, SCRAPERAPI_KEY
 from models.price_result import PriceResult
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,30 @@ def create_stealth_page(pw) -> tuple:
     page = ctx.new_page()
     Stealth().apply_stealth_sync(page)  # Apply stealth patches (v2.x API)
     return browser, page
+
+
+def fetch_via_scraperapi(url: str) -> Optional[str]:
+    """
+    Fetch a URL through ScraperAPI (JS-rendered).
+    Returns HTML string on success, None on failure.
+    Requires SCRAPERAPI_KEY to be set.
+    """
+    if not SCRAPERAPI_KEY:
+        return None
+    api_url = "http://api.scraperapi.com"
+    params = {
+        "api_key": SCRAPERAPI_KEY,
+        "url": url,
+        "render": "true",
+    }
+    try:
+        resp = requests.get(api_url, params=params, timeout=70)
+        resp.raise_for_status()
+        logger.info("ScraperAPI success for %s (%d bytes)", url[:80], len(resp.text))
+        return resp.text
+    except Exception as exc:
+        logger.warning("ScraperAPI failed for %s: %s", url[:80], exc)
+        return None
 
 
 class PriceScraper(ABC):

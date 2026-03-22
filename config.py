@@ -17,6 +17,9 @@ EMAIL_SENDER     = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD   = os.getenv("EMAIL_APP_PASSWORD")
 EMAIL_RECIPIENT  = os.getenv("EMAIL_RECIPIENT")
 
+# ── ScraperAPI (free tier fallback — leave empty to disable) ──────────────────
+SCRAPERAPI_KEY = os.getenv("SCRAPERAPI_KEY", "")
+
 # ── Scraping ──────────────────────────────────────────────────────────────────
 REQUEST_TIMEOUT     = 20    # seconds for requests library
 PAGE_LOAD_TIMEOUT   = 30    # seconds for Playwright
