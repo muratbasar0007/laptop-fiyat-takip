@@ -8,7 +8,7 @@ from typing import Optional
 import requests
 from fake_useragent import UserAgent
 from playwright.sync_api import sync_playwright, BrowserContext, Page
-from playwright_stealth import stealth_sync
+from playwright_stealth import Stealth
 
 from config import MIN_DELAY, MAX_DELAY, REQUEST_TIMEOUT, PAGE_LOAD_TIMEOUT
 from models.price_result import PriceResult
@@ -54,7 +54,7 @@ def create_stealth_page(pw) -> tuple:
         java_script_enabled=True,
     )
     page = ctx.new_page()
-    stealth_sync(page)  # Apply stealth patches
+    Stealth().apply_stealth_sync(page)  # Apply stealth patches (v2.x API)
     return browser, page
 
 
