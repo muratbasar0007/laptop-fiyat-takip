@@ -7,8 +7,10 @@ from typing import Optional
 
 import requests
 from fake_useragent import UserAgent
+from playwright.sync_api import sync_playwright, BrowserContext, Page
+from playwright_stealth import stealth_sync
 
-from config import MIN_DELAY, MAX_DELAY, REQUEST_TIMEOUT
+from config import MIN_DELAY, MAX_DELAY, REQUEST_TIMEOUT, PAGE_LOAD_TIMEOUT
 from models.price_result import PriceResult
 
 logger = logging.getLogger(__name__)
@@ -30,6 +32,30 @@ def _random_ua() -> str:
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/124.0.0.0 Safari/537.36"
     )
+
+
+def create_stealth_page(pw) -> tuple:
+    """
+    Create a stealth browser + page that avoids bot detection.
+    Returns (browser, page) — caller must close browser when done.
+    """
+    browser = pw.chromium.launch(
+        headless=True,
+        args=[
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--disable-blink-features=AutomationControlled",
+        ],
+    )
+    ctx = browser.new_context(
+        locale="tr-TR",
+        user_agent=_random_ua(),
+        viewport={"width": 1920, "height": 1080},
+        java_script_enabled=True,
+    )
+    page = ctx.new_page()
+    stealth_sync(page)  # Apply stealth patches
+    return browser, page
 
 
 class PriceScraper(ABC):
@@ -74,19 +100,15 @@ class PriceScraper(ABC):
         """
         if not raw:
             return None
-        # Remove currency symbols and whitespace
         cleaned = raw.replace("TL", "").replace("₺", "").strip()
-        # If both dot and comma present: dot = thousands sep, comma = decimal sep
         if "." in cleaned and "," in cleaned:
             cleaned = cleaned.replace(".", "").replace(",", ".")
         elif "," in cleaned:
-            # Only comma — could be decimal separator
             parts = cleaned.split(",")
             if len(parts) == 2 and len(parts[1]) <= 2:
                 cleaned = cleaned.replace(",", ".")
             else:
                 cleaned = cleaned.replace(",", "")
-        # Remove remaining non-numeric chars except dot
         cleaned = re.sub(r"[^\d.]", "", cleaned)
         try:
             return float(cleaned)

@@ -4,9 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ── Search ────────────────────────────────────────────────────────────────────
-SEARCH_CPU   = os.getenv("SEARCH_CPU", "Ryzen 8845HS")
-SEARCH_RAM   = os.getenv("SEARCH_RAM", "16 GB")
-SEARCH_QUERY = f"{SEARCH_CPU} {SEARCH_RAM}"
+SEARCH_QUERY = os.getenv("SEARCH_QUERY", "8845HS 16GB laptop")
 
 # ── Schedule (Turkey = UTC+3, no DST) ────────────────────────────────────────
 # Cron fires at these UTC hours → 10,13,16,19,22 TR
