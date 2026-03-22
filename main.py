@@ -24,6 +24,9 @@ from config import (
     LOG_BACKUP_COUNT,
     PRICE_HISTORY_FILE,
     SEARCH_QUERY,
+    PRICE_FLOOR,
+    PRICE_CEILING,
+    TITLE_KEYWORD,
 )
 from core import price_tracker, reporter
 from scrapers.amazon_tr import AmazonTRScraper
@@ -81,7 +84,8 @@ def main():
 
     logger.info("=" * 60)
     logger.info("Price monitor started | %s | mode=%s", now_tr.strftime("%d.%m.%Y %H:%M TR"), mode)
-    logger.info("Search query: %r", SEARCH_QUERY)
+    logger.info("Search query: %r | filter: '%s' in title, %d-%d TL",
+                SEARCH_QUERY, TITLE_KEYWORD, PRICE_FLOOR, PRICE_CEILING)
 
     # ── Run all scrapers ───────────────────────────────────────────────────────
     scrapers = [
@@ -91,12 +95,31 @@ def main():
         # Akakçe ve Epey devre dışı: 403 / arama laptop döndürmüyor
     ]
 
-    all_results = []
+    raw_results = []
     for scraper in scrapers:
         results = scraper.scrape(SEARCH_QUERY)  # Never raises — returns [] on error
-        all_results.extend(results)
+        raw_results.extend(results)
 
-    logger.info("Total results: %d from %d scrapers", len(all_results), len(scrapers))
+    logger.info("Raw results: %d from %d scrapers", len(raw_results), len(scrapers))
+
+    # ── Central filtering: title keyword + price range ──────────────────────────
+    keyword_lower = TITLE_KEYWORD.lower()
+    all_results = []
+    for r in raw_results:
+        name_lower = r.product_name.lower()
+        if keyword_lower not in name_lower:
+            logger.info("  SKIP (no '%s' in title): [%s] %.0f TL — %s",
+                        TITLE_KEYWORD, r.site, r.price, r.product_name[:80])
+            continue
+        if r.price < PRICE_FLOOR or r.price > PRICE_CEILING:
+            logger.info("  SKIP (price %.0f outside %d-%d): [%s] %s",
+                        r.price, PRICE_FLOOR, PRICE_CEILING, r.site, r.product_name[:80])
+            continue
+        all_results.append(r)
+
+    all_results.sort(key=lambda r: r.price)
+    logger.info("After filtering ('%s' in title, %d-%d TL): %d results",
+                TITLE_KEYWORD, PRICE_FLOOR, PRICE_CEILING, len(all_results))
 
     # ── Compare with history ───────────────────────────────────────────────────
     drops = price_tracker.find_price_drops(all_results, SEARCH_QUERY, PRICE_HISTORY_FILE)

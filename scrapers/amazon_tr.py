@@ -5,7 +5,7 @@ from urllib.parse import quote_plus
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeoutError
 
-from config import PAGE_LOAD_TIMEOUT, MIN_DELAY, MAX_DELAY, MAX_RESULTS_PER_SITE, PRICE_CEILING
+from config import PAGE_LOAD_TIMEOUT, MIN_DELAY, MAX_DELAY, MAX_RESULTS_PER_SITE
 from models.price_result import PriceResult
 from scrapers.base import PriceScraper, create_stealth_page
 
@@ -63,7 +63,7 @@ class AmazonTRScraper(PriceScraper):
                     price_raw = f"{whole},{frac} TL"
                     price     = self._parse_price(price_raw)
 
-                    if not price or price > PRICE_CEILING:
+                    if not price:
                         continue
 
                     link_el = card.query_selector("a.a-link-normal")
