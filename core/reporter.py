@@ -97,10 +97,25 @@ _SECTION = """\
 _NO_RESULTS = """\
   <div style="padding:20px 24px;">
     <div style="background:#fef9e7;border-left:4px solid #f39c12;padding:14px;border-radius:4px;">
-      <strong>Bu taramada hiç ürün bulunamadı.</strong><br>
+      <strong>Bu taramada filtrelere uyan ürün bulunamadı.</strong><br>
       <span style="font-size:13px;color:#777;">Siteler geçici olarak erişilemez veya arama sorgusu sonuç döndürmüyor olabilir.</span>
     </div>
   </div>
+"""
+
+_SITE_STATUS_TPL = """\
+  <div style="padding:10px 24px 16px;">
+    <div style="background:#f8f9fa;border-radius:6px;padding:12px 16px;">
+      <div style="font-size:12px;color:#7f8c8d;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Site Durumu</div>
+      {rows}
+    </div>
+  </div>
+"""
+
+_SITE_ROW_TPL = """\
+      <div style="display:inline-block;margin-right:16px;font-size:13px;">
+        <span style="color:{color};font-weight:bold;">{icon}</span> {site}: {status}
+      </div>
 """
 
 
@@ -157,10 +172,25 @@ def _build_drop_report(drops: list[tuple[PriceResult, float]], query: str) -> tu
     return subject, html
 
 
+def _build_site_status_html(site_status: Optional[dict] = None) -> str:
+    """Build an HTML block showing per-site scraping status."""
+    if not site_status:
+        return ""
+    rows = ""
+    for site, count in site_status.items():
+        if count > 0:
+            icon, color, status = "✓", "#27ae60", f"{count} ürün bulundu"
+        else:
+            icon, color, status = "✗", "#e74c3c", "engellendi / sonuç yok"
+        rows += _SITE_ROW_TPL.format(icon=icon, color=color, site=site, status=status)
+    return _SITE_STATUS_TPL.format(rows=rows)
+
+
 def _build_full_report(
     all_results: list[PriceResult],
     query: str,
     reason: str,  # "daily_13" | "test_period"
+    site_status: Optional[dict] = None,
 ) -> tuple[str, str]:
     """Returns (subject, html_body) for a scheduled full-price report."""
     ts = _ts()
@@ -181,6 +211,8 @@ def _build_full_report(
         subtitle = f"{len(all_results)} ürün listelendi · {ts}",
     )
 
+    status_html = _build_site_status_html(site_status)
+
     if all_results:
         rows = ""
         for result in sorted(all_results, key=lambda r: r.price)[:30]:
@@ -199,7 +231,7 @@ def _build_full_report(
     else:
         content = _NO_RESULTS
 
-    html = _HEAD + header + content + _FOOT
+    html = _HEAD + header + status_html + content + _FOOT
     return subject, html
 
 
@@ -210,8 +242,9 @@ def send_price_drop_report(drops: list[tuple[PriceResult, float]], query: str):
     _send(subject, html)
 
 
-def send_full_report(all_results: list[PriceResult], query: str, reason: str):
-    subject, html = _build_full_report(all_results, query, reason)
+def send_full_report(all_results: list[PriceResult], query: str, reason: str,
+                     site_status: Optional[dict] = None):
+    subject, html = _build_full_report(all_results, query, reason, site_status=site_status)
     _send(subject, html)
 
 

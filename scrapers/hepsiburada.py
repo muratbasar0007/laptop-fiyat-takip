@@ -30,9 +30,11 @@ class HepsiburadaScraper(PriceScraper):
                     timeout=25_000,
                 )
             except PWTimeoutError:
-                # Try to log what the page shows (Cloudflare challenge?)
                 title = page.title()
-                logger.warning("[Hepsiburada] Timed out — page title: %s | URL: %s", title, url)
+                if "güvenlik" in title.lower() or "security" in title.lower():
+                    logger.warning("[Hepsiburada] BOT KORUMASI — site erişimi engellendi (sayfa: %s)", title)
+                else:
+                    logger.warning("[Hepsiburada] Timed out — page title: %s | URL: %s", title, url)
                 browser.close()
                 return []
 

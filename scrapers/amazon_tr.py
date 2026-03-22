@@ -31,7 +31,10 @@ class AmazonTRScraper(PriceScraper):
                 )
             except PWTimeoutError:
                 title = page.title()
-                logger.warning("[Amazon TR] Timed out — page title: %s | URL: %s", title, url)
+                if "üzgünüz" in title.lower() or "sorry" in title.lower() or "robot" in title.lower():
+                    logger.warning("[Amazon TR] BOT KORUMASI — site erişimi engellendi (sayfa: %s)", title)
+                else:
+                    logger.warning("[Amazon TR] Timed out — page title: %s | URL: %s", title, url)
                 browser.close()
                 return []
 

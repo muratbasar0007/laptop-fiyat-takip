@@ -97,11 +97,13 @@ class PriceScraper(ABC):
           "45.999,00 TL"  → 45999.0
           "45.999 TL"     → 45999.0
           "45999"         → 45999.0
+          "1.234.567 TL"  → 1234567.0
         """
         if not raw:
             return None
         cleaned = raw.replace("TL", "").replace("₺", "").strip()
         if "." in cleaned and "," in cleaned:
+            # "48.999,00" → remove dots (thousands), comma → decimal
             cleaned = cleaned.replace(".", "").replace(",", ".")
         elif "," in cleaned:
             parts = cleaned.split(",")
@@ -109,6 +111,13 @@ class PriceScraper(ABC):
                 cleaned = cleaned.replace(",", ".")
             else:
                 cleaned = cleaned.replace(",", "")
+        elif "." in cleaned:
+            # "48.999" or "1.234.567" → dot is thousands separator (Turkish format)
+            parts = cleaned.split(".")
+            if all(len(p) == 3 for p in parts[1:]):
+                # Every part after the first has exactly 3 digits → thousands separator
+                cleaned = cleaned.replace(".", "")
+            # else: ambiguous (e.g. "48.99") → leave as decimal
         cleaned = re.sub(r"[^\d.]", "", cleaned)
         try:
             return float(cleaned)

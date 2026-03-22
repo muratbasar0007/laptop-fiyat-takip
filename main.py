@@ -96,11 +96,15 @@ def main():
     ]
 
     raw_results = []
+    site_status = {}  # site_name → result count (for reporting)
     for scraper in scrapers:
         results = scraper.scrape(SEARCH_QUERY)  # Never raises — returns [] on error
+        site_status[scraper.site_name] = len(results)
         raw_results.extend(results)
 
     logger.info("Raw results: %d from %d scrapers", len(raw_results), len(scrapers))
+    for site, count in site_status.items():
+        logger.info("  %s: %d raw results", site, count)
 
     # ── Central filtering: title keyword + price range ──────────────────────────
     keyword_lower = TITLE_KEYWORD.lower()
@@ -139,7 +143,7 @@ def main():
     if not email_sent and mode in ("daily_13", "test_period"):
         # Send a full report even without drops
         try:
-            reporter.send_full_report(all_results, SEARCH_QUERY, reason=mode)
+            reporter.send_full_report(all_results, SEARCH_QUERY, reason=mode, site_status=site_status)
             email_sent = True
         except Exception as exc:
             logger.error("Failed to send full report: %s", exc)
