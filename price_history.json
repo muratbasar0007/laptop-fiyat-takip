@@ -1,3 +1,12 @@
 {
-  "8845HS laptop": {}
+  "8845HS laptop": {
+    "Amazon TR|hp victus 15-fb3703nt b9km1ea amd ryzen 7 8845hs 16gb 1tb ssd 6gb rtx4050 15.6\"full hd 144hz win11h": {
+      "price": 44999.0,
+      "price_str": "44.999,00 TL",
+      "url": "https://www.amazon.com.tr/HP-Victus-15-FB3703NT-B9KM1EA-RTX4050/dp/B0GFWKK9SD/ref=mp_s_a_1_3?dib=eyJ2IjoiMSJ9.jeWsKcEjCM23Zxbx1cKg3a7n-Rr8U7xwI1ej0k9hhDx85L2kpshkGZUJoF_sx_PaAUO6h4gk_0qNpdsvFg8MHvEryJGv8RDYJiAAX7Uzn72ZjxwCQyeV9cTddCE3K2qjB22YfKGzEhwXRDVH6c-lcl4utUv7dok8tOmncuph6U430YAIGj_L60YjlhCisXPocY5YH4L0nmFBMJ8hXQ_pgg.ZWR7kNOzBemVBYTTvefVN8Nm5YLMYzWduFI9ctvetks&dib_tag=se&keywords=8845HS+laptop&qid=1774261422&sr=8-3",
+      "product_name": "HP Victus 15-FB3703NT B9KM1EA AMD Ryzen 7 8845HS 16GB 1TB SSD 6GB RTX4050 15.6\"Full HD 144Hz Win11H",
+      "site": "Amazon TR",
+      "last_seen": "2026-03-23T10:23:50"
+    }
+  }
 }
